@@ -17,11 +17,14 @@
   .panel p { margin:0 0 8px; font-size:13.5px; line-height:1.35; color:var(--text2); min-height:2.7em; }
   svg { width:100%; height:auto; display:block; }
   svg text { font-family:Arial, Helvetica, sans-serif; }
-  .stats { display:flex; gap:18px; align-items:flex-end; margin-top:8px; }
+  .stats { display:flex; gap:18px; align-items:center; margin-top:8px; }
   .count { min-width:96px; }
-  .count b { display:block; font-size:30px; line-height:1; font-variant-numeric:tabular-nums; }
+  .count b { display:block; font-size:40px; line-height:1; font-variant-numeric:tabular-nums; }
   .lbl { font-size:12px; color:var(--text2); }
-  .util { flex:1; }
+  .tray { flex:1; display:grid; grid-template-columns:repeat(20, 1fr); gap:3px; }
+  .tray i { display:block; aspect-ratio:1; border-radius:2px; background:#fff; }
+  .tray i.on { background:var(--yellow); box-shadow:inset 0 0 0 1.5px var(--jade); }
+  .util { margin-top:10px; }
   .bar { height:10px; background:#fff; border-radius:5px; overflow:hidden; margin-top:5px; }
   .bar i { display:block; height:100%; width:0; background:var(--jade); border-radius:5px; }
   .foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; font-size:12px; color:var(--muted); }
@@ -34,12 +37,13 @@
   <div class="grid">
     <div class="panel" id="conventional">
       <h3>Conventional test line</h3>
-      <p>At every station the part is set up again. The measurement hardware waits.</p>
-      <svg viewBox="0 0 540 380" role="img" aria-label="Four test stations in a fixed line: a short test, two long tests side by side, a short test. At each station the part is set up again while the instrument waits, then measured."></svg>
+      <p>One part at a time. Most of the time the measurement hardware waits.</p>
+      <svg viewBox="0 0 540 380" role="img" aria-label="One test station with a queue of parts in front of it. Each part is set up while the instrument waits, then measured. Tested parts leave slowly, one by one."></svg>
       <div class="stats">
         <div class="count"><b data-count>0</b><span class="lbl">parts tested</span></div>
-        <div class="util"><span class="lbl">Measurement hardware busy <span data-pct>0%</span></span><div class="bar"><i data-bar></i></div></div>
+        <div class="tray" data-tray aria-hidden="true"></div>
       </div>
+      <div class="util"><span class="lbl">Measurement hardware busy <span data-pct>0%</span></span><div class="bar"><i data-bar></i></div></div>
     </div>
     <div class="panel" id="runko">
       <h3>Runko</h3>
@@ -47,12 +51,13 @@
       <svg viewBox="0 0 540 380" role="img" aria-label="Runko shown as a closed box marked proprietary. Parts enter on the left and tested parts leave on the right, several times faster than on the conventional line."></svg>
       <div class="stats">
         <div class="count"><b data-count>0</b><span class="lbl">parts tested</span></div>
-        <div class="util"><span class="lbl">Measurement hardware busy <span data-pct>0%</span></span><div class="bar"><i data-bar></i></div></div>
+        <div class="tray" data-tray aria-hidden="true"></div>
       </div>
+      <div class="util"><span class="lbl">Measurement hardware busy <span data-pct>0%</span></span><div class="bar"><i data-bar></i></div></div>
     </div>
   </div>
   <div class="foot">
-    <span>For illustration purposes only. Not to scale. Same test stations and same test times on both sides.</span>
+    <span>For illustration purposes only. Not to scale.</span>
     <button id="toggle" type="button">Pause</button>
   </div>
 </div>
@@ -60,8 +65,8 @@
 <script>
 (function () {
   var NS = 'http://www.w3.org/2000/svg';
-  /* Seconds. A conventional station sets the part up, every time, before it measures. */
-  var TEST_S = 2.4, TEST_L = 4.8, SETUP_LINE = 8.0;
+  /* Seconds. A conventional station sets the part up before it measures. */
+  var TEST = 2.4, SETUP_LINE = 8.0, TRAY = 60;
   var SPEED = 230;
   /* The Runko side is a closed box. Output and busy share are fixed illustration values. */
   var BOX_RATE = 22.4 / 60, BOX_BUSY = 0.9, BOX_SPEED = 120;
@@ -123,6 +128,9 @@
     this.pctEl = root.querySelector('[data-pct]');
     this.barEl = root.querySelector('[data-bar]');
     this.count = 0; this.util = 0; this.busyNow = 0; this.ghosts = [];
+    this.cells = []; this.shown = -1;
+    var tray = root.querySelector('[data-tray]');
+    for (var c = 0; c < TRAY; c++) this.cells.push(tray.appendChild(document.createElement('i')));
   }
   Panel.prototype.ghost = function (x, y, vx, vy) {
     var gg = el('rect', { x:-9, y:-9, width:18, height:18, rx:3, fill:COL.yellow, stroke:COL.jade, 'stroke-width':2.5 }, this.itG);
@@ -144,25 +152,26 @@
       gh.g.setAttribute('opacity', Math.max(0, 1 - gh.t / 0.5).toFixed(2));
     });
     this.countEl.textContent = this.count;
+    var shown = Math.min(this.count, TRAY);
+    if (shown !== this.shown) { for (var c = 0; c < TRAY; c++) this.cells[c].className = c < shown ? 'on' : ''; this.shown = shown; }
     var pct = Math.round(this.util * 100);
     this.pctEl.textContent = pct + '%';
     this.barEl.style.width = pct + '%';
   };
 
-  /* ---------- Conventional line: parts step through fixed stations. Each one sets the part up, then measures. ---------- */
+  /* ---------- Conventional line: one test station. Parts queue up, each one is set up, then measured. ---------- */
   function Line(root) {
     Panel.call(this, root);
     var self = this, Y = 243;
     var defs = [
-      { id:'in', x:34, y:Y, kind:'buf', next:['a'] },
-      { id:'a', x:130, y:Y, kind:'station', meas:TEST_S, name:'Short test', next:['b1', 'b2'] },
-      { id:'b1', x:270, y:150, kind:'station', meas:TEST_L, name:'Long test', next:['c'] },
-      { id:'b2', x:270, y:335, kind:'station', meas:TEST_L, name:'Long test', next:['c'] },
-      { id:'c', x:410, y:Y, kind:'station', meas:TEST_S, name:'Short test', next:['out'] },
+      { id:'in', x:34, y:Y, kind:'buf', next:['q1'] },
+      { id:'q1', x:92, y:Y, kind:'buf', next:['q2'] },
+      { id:'q2', x:150, y:Y, kind:'buf', next:['a'] },
+      { id:'a', x:270, y:Y, kind:'station', meas:TEST, name:'Test', next:['out'] },
       { id:'out', x:512, y:Y, kind:'exit', next:[] }
     ];
     this.slots = {}; this.items = []; this.stations = [];
-    var bg = el('g', {}, this.svg), stG = el('g', {}, this.svg);
+    var bg = el('g', {}, this.svg), stG = el('g', { transform:'translate(270 ' + Y + ') scale(1.3) translate(-270 ' + (-Y) + ')' }, this.svg);
     this.itG = el('g', {}, this.svg);
     defs.forEach(function (d) { d.occ = null; self.slots[d.id] = d; });
     defs.forEach(function (d) {
