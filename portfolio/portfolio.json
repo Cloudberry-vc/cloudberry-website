@@ -70,5 +70,21 @@
             "url": "https://tendrils.co/blog/2026-11-10/30m-raised"
         },
         "category": "Semiconductors"
+    },
+    {
+        "name": "Havuja",
+        "logo": "assets/havuja-logo.webp",
+        "website": "https://havuja.com/",
+        "description": "Havuja builds high-throughput production test systems for photonic parts, from AR waveguides to co-packaged optics, built for the lowest cost of ownership in photonic test.",
+        "founders": [
+            {"name": "Lasse Lepistö", "role": "CEO", "linkedin": "https://www.linkedin.com/in/lasse-lepisto"},
+            {"name": "Kimmo Jokinen", "role": "CTO", "linkedin": "https://www.linkedin.com/in/kimmojokinen"},
+            {"name": "Pekka Laiho", "role": "CCO", "linkedin": "https://www.linkedin.com/in/plaiho"}
+        ],
+        "investmentThesis": {
+            "label": "Why we invested",
+            "url": "news/why-we-invested-in-havuja/"
+        },
+        "category": "Photonics"
     }
 ]
