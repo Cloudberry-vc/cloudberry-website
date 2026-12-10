@@ -85,6 +85,10 @@
             "label": "Why we invested",
             "url": "news/why-we-invested-in-havuja/"
         },
+        "pressRelease": {
+            "label": "Press release",
+            "url": "https://havuja.com/news/havuja-solutions-raises-e3-million-to-break-the-testing-bottleneck-in-photonics-for-ai/"
+        },
         "category": "Photonics"
     }
 ]
